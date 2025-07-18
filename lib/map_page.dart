@@ -1,10 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:arcgis_maps/arcgis_maps.dart';
-import 'dart:typed_data';
-import 'package:edinburgh_greenspaces_router/services/download_data.dart';
-import 'package:path_provider/path_provider.dart';
-import 'dart:io';
 import 'package:edinburgh_greenspaces_router/widgets/find_route_in_map.dart';
+import 'package:edinburgh_greenspaces_router/widgets/map_action_buttons_panel.dart';
+import 'package:edinburgh_greenspaces_router/services/mmpk_loader.dart';
 
 class MapPage extends StatefulWidget {
   const MapPage({super.key});
@@ -14,32 +12,24 @@ class MapPage extends StatefulWidget {
 }
 
 class _GreenSpaceMapState extends State<MapPage> with SampleStateSupport {
-  late final Future<MobileMapPackage> _mobileMapPackageFuture;
+  Future<MobileMapPackage>? _mobileMapPackageFuture;
   bool? _alreadyDownloaded;
-
-  // static const String _mmpkFilename = 'EdinGreenSpaces.mmpk';
-  static const String _mmpkFilename = 'EdiGreenSpaces.mmpk';
 
   @override
   void initState() {
     super.initState();
-    _mobileMapPackageFuture = _initAndLoad();
+    _initAndLoad();
   }
 
-  Future<MobileMapPackage> _initAndLoad() async {
-    final alreadyDownloaded = await isDataAlreadyDownloaded([_mmpkFilename]);
+  void _initAndLoad() async {
+    final alreadyDownloaded = await MMPKLoader.isAlreadyDownloaded();
     setState(() {
       _alreadyDownloaded = alreadyDownloaded;
+      _mobileMapPackageFuture =
+          alreadyDownloaded
+              ? MMPKLoader.loadOnly()
+              : MMPKLoader.downloadAndLoad();
     });
-    if (!alreadyDownloaded) {
-      await downloadData(['1dff0347c7e64eb78a65aba363ea081b']);
-      // await downloadData(['bc932584330e4d8bae8ef1f469ce2823']);
-    }
-    final appDir = await getApplicationDocumentsDirectory();
-    final mmpkFile = File('${appDir.absolute.path}/$_mmpkFilename');
-    final mmpk = MobileMapPackage.withFileUri(mmpkFile.uri);
-    await mmpk.load();
-    return mmpk;
   }
 
   @override
@@ -49,6 +39,10 @@ class _GreenSpaceMapState extends State<MapPage> with SampleStateSupport {
         child: FutureBuilder<MobileMapPackage>(
           future: _mobileMapPackageFuture,
           builder: (context, snapshot) {
+            if (_mobileMapPackageFuture == null) {
+              // Show a loading indicator until the future is initialized
+              return const Center(child: CircularProgressIndicator());
+            }
             if (snapshot.connectionState != ConnectionState.done) {
               return Center(
                 child: Column(
@@ -81,43 +75,29 @@ class _GreenSpaceMapState extends State<MapPage> with SampleStateSupport {
                 FindRouteInMap(
                   mmpkData: mmpkData,
                   actionButtonsBuilder: (context, findRouteInMapState) {
-                    return Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                      children: [
-                        ElevatedButton(
-                          onPressed:
-                              findRouteInMapState.selectedGraphic == null
-                                  ? null
-                                  : findRouteInMapState.deleteMarker,
-                          child: const Text('Delete Marker'),
-                        ),
-                        ElevatedButton(
-                          onPressed: findRouteInMapState.reset,
-                          child: const Text('Reset'),
-                        ),
-                        FloatingActionButton(
-                          heroTag: 'infoBtn',
-                          mini: true,
-                          child: const Icon(Icons.info_outline),
-                          onPressed: () {
-                            showDialog(
-                              context: context,
-                              builder:
-                                  (context) => AlertDialog(
-                                    title: const Text('Map Data'),
-                                    content: Text(map.item?.name ?? 'Unknown'),
-                                    actions: [
-                                      TextButton(
-                                        onPressed:
-                                            () => Navigator.of(context).pop(),
-                                        child: const Text('OK'),
-                                      ),
-                                    ],
+                    return MapActionButtonsPanel(
+                      hasSelectedGraphic:
+                          findRouteInMapState.selectedGraphic != null,
+                      onDeleteMarker: findRouteInMapState.deleteMarker,
+                      onReset: findRouteInMapState.reset,
+                      onShowInfo: () {
+                        showDialog(
+                          context: context,
+                          builder:
+                              (context) => AlertDialog(
+                                title: const Text('Map Data'),
+                                content: Text(map.item?.name ?? 'Unknown'),
+                                actions: [
+                                  TextButton(
+                                    onPressed:
+                                        () => Navigator.of(context).pop(),
+                                    child: const Text('OK'),
                                   ),
-                            );
-                          },
-                        ),
-                      ],
+                                ],
+                              ),
+                        );
+                      },
+                      mapName: map.item?.name,
                     );
                   },
                 ),
