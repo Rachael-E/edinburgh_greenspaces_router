@@ -108,10 +108,15 @@ class FindRouteInMapState extends State<FindRouteInMap>
     if (_shortestLengthKm != null &&
         _greenestLengthKm != null &&
         !showNoOptimumGreenerRoute) {
-      final double lengthDiff = _greenestLengthKm! - _shortestLengthKm!;
+      final double greenestTime =
+          (_greenestLengthKm! / averageWalkingSpeedKmh) * 60;
+      final double shortestTime =
+          (_shortestLengthKm! / averageWalkingSpeedKmh) * 60;
+      final double timeDiff = greenestTime - shortestTime;
       final double percentDiff = _greenestPercent - _shortestPercent;
       greenerStatsMessage =
-          'Greenest route is ${lengthDiff.abs().toStringAsFixed(2)} km ${lengthDiff >= 0 ? "longer" : "shorter"} & ${percentDiff.abs().toStringAsFixed(1)}% ${percentDiff >= 0 ? "greener" : "less green"}';
+          'Greenest route is ${timeDiff.abs().toStringAsFixed(1)} min ${timeDiff >= 0 ? "longer" : "shorter"} & '
+          '${percentDiff.abs().toStringAsFixed(1)}% ${percentDiff >= 0 ? "greener" : "less green"}';
     }
 
     double? shortestWalkingTimeMinutes;
@@ -192,79 +197,82 @@ class FindRouteInMapState extends State<FindRouteInMap>
                       prefixIcon: Icons.flag,
                     ),
                     const SizedBox(height: 5),
-                    if (_shortestLengthKm != null && _greenestLengthKm != null)
-                      Column(
-                        children: [
-                          RouteInfoRow(
-                            label: 'Shortest',
-                            selected: _selectedRouteType == 'shortest',
-                            color: Colors.purple,
-                            walkingTimeMinutes: shortestWalkingTimeMinutes,
-                            lengthKm: _shortestLengthKm,
-                            percentGreen: _shortestPercent,
-                            onTap: () {
-                              setState(() {
-                                if (_selectedRouteType == 'shortest') {
-                                  _selectedRouteType = null;
-                                  _shortestRouteOverlay?.clearSelection();
-                                } else {
-                                  _selectedRouteType = 'shortest';
-                                  centerOnRoute(_shortestRouteOverlay!);
-                                }
-                              });
-                            },
-                            icon: Icons.horizontal_rule,
-                          ),
-                          const SizedBox(height: 2),
-                          RouteInfoRow(
-                            label: 'Greenest',
-                            selected: _selectedRouteType == 'greenest',
-                            color: const Color(0xFF15B650),
-                            walkingTimeMinutes: greenestWalkingTimeMinutes,
-                            lengthKm: _greenestLengthKm,
-                            percentGreen: _greenestPercent,
-                            onTap: () {
-                              setState(() {
-                                if (_selectedRouteType == 'greenest') {
-                                  _selectedRouteType = null;
-                                  _greenestRouteOverlay?.clearSelection();
-                                } else {
-                                  _selectedRouteType = 'greenest';
-                                  centerOnRoute(_greenestRouteOverlay!);
-                                }
-                              });
-                            },
-                            icon: Icons.horizontal_rule,
-                          ),
-                          if (showNoOptimumGreenerRoute ||
-                              greenerStatsMessage.isNotEmpty)
-                            Padding(
-                              padding: const EdgeInsets.only(top: 5.0),
-                              child: Row(
-                                children: [
-                                  Icon(
-                                    Icons.insights,
-                                    color: Colors.blueGrey,
-                                    size: 20,
-                                  ),
-                                  const SizedBox(width: 8),
-                                  Expanded(
-                                    child: Text(
-                                      showNoOptimumGreenerRoute
-                                          ? 'No optimum greener route found'
-                                          : greenerStatsMessage,
-                                      style: TextStyle(
-                                        color: Colors.grey[800],
-                                        fontSize: 12,
-                                        fontWeight: FontWeight.w500,
-                                      ),
-                                    ),
-                                  ),
-                                ],
+                    // Always show route info rows and insights row
+                    Column(
+                      children: [
+                        RouteInfoRow(
+                          label: 'Shortest',
+                          selected: _selectedRouteType == 'shortest',
+                          color: Colors.purple,
+                          walkingTimeMinutes: shortestWalkingTimeMinutes,
+                          lengthKm: _shortestLengthKm,
+                          percentGreen: _shortestPercent,
+                          onTap: () {
+                            setState(() {
+                              if (_selectedRouteType == 'shortest') {
+                                _selectedRouteType = null;
+                                _shortestRouteOverlay?.clearSelection();
+                              } else {
+                                _selectedRouteType = 'shortest';
+                                centerOnRoute(_shortestRouteOverlay!);
+                              }
+                            });
+                          },
+                          icon: Icons.horizontal_rule,
+                        ),
+                        const SizedBox(height: 2),
+                        RouteInfoRow(
+                          label: 'Greenest',
+                          selected: _selectedRouteType == 'greenest',
+                          color: const Color(0xFF15B650),
+                          walkingTimeMinutes: greenestWalkingTimeMinutes,
+                          lengthKm: _greenestLengthKm,
+                          percentGreen: _greenestPercent,
+                          onTap: () {
+                            setState(() {
+                              if (_selectedRouteType == 'greenest') {
+                                _selectedRouteType = null;
+                                _greenestRouteOverlay?.clearSelection();
+                              } else {
+                                _selectedRouteType = 'greenest';
+                                centerOnRoute(_greenestRouteOverlay!);
+                              }
+                            });
+                          },
+                          icon: Icons.horizontal_rule,
+                        ),
+                        Padding(
+                          padding: const EdgeInsets.only(top: 5.0),
+                          child: Row(
+                            children: [
+                              Icon(
+                                Icons.insights,
+                                color: Colors.blueGrey,
+                                size: 20,
                               ),
-                            ),
-                        ],
-                      ),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Text(
+                                  (_shortestLengthKm == null &&
+                                          _greenestLengthKm == null)
+                                      ? 'Tap or search for places to draw routes'
+                                      : (showNoOptimumGreenerRoute
+                                          ? 'No optimum greener route found'
+                                          : (greenerStatsMessage.isNotEmpty
+                                              ? greenerStatsMessage
+                                              : '—')),
+                                  style: TextStyle(
+                                    color: Colors.grey[800],
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w500,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
                   ],
                 ),
               ),
@@ -558,6 +566,12 @@ class FindRouteInMapState extends State<FindRouteInMap>
             '(${shortestPercent.toStringAsFixed(1)}% in polygon), '
             'Greenest: ${greentLength != null ? (greentLength / 1000).toStringAsFixed(2) : "N/A"} km '
             '(${greenestPercent.toStringAsFixed(1)}% in polygon)';
+        // Highlight greenest route info row and graphic
+        if (_greenestRouteOverlay != null &&
+            _greenestRouteOverlay!.graphics.isNotEmpty) {
+          _selectedRouteType = 'greenest';
+          centerOnRoute(_greenestRouteOverlay!);
+        }
       });
     } on ArcGISException catch (e) {
       _shortestRouteOverlay?.graphics.clear();
