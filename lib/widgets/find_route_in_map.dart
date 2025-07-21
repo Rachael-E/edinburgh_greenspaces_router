@@ -56,7 +56,7 @@ class FindRouteInMapState extends State<FindRouteInMap>
 
   final TextEditingController _fromSearchController = TextEditingController();
   List<String> _fromSuggestions = [];
-  bool _showSuggestions = false;
+  bool _showFromSuggestions = false;
 
   final TextEditingController _toSearchController = TextEditingController();
   List<String> _toSuggestions = [];
@@ -151,12 +151,12 @@ class FindRouteInMapState extends State<FindRouteInMap>
                     SearchBox(
                       controller: _fromSearchController,
                       hintText: 'Search for a place...',
-                      showSuggestions: _showSuggestions,
+                      showSuggestions: _showFromSuggestions,
                       suggestions: _fromSuggestions,
                       onChanged: _onFromSearchChanged,
                       onSuggestionTap: (suggestion) async {
                         _fromSearchController.text = suggestion;
-                        setState(() => _showSuggestions = false);
+                        setState(() => _showFromSuggestions = false);
                         await geocodeAddress(suggestion, isFrom: true);
                         if (_fromMarker != null) {
                           setState(() => selectedGraphic = _fromMarker);
@@ -270,7 +270,6 @@ class FindRouteInMapState extends State<FindRouteInMap>
               ),
             ),
           ),
-          // Map below the UI
           Expanded(
             child: Stack(
               children: [
@@ -319,6 +318,7 @@ class FindRouteInMapState extends State<FindRouteInMap>
     if (center != null) {
       map.initialViewpoint = Viewpoint.fromCenter(center, scale: 15000.0);
     }
+
     _mapViewController.arcGISMap = map;
     await _worldLocatorTask.load();
 
@@ -328,7 +328,7 @@ class FindRouteInMapState extends State<FindRouteInMap>
 
     final symbol = SimpleMarkerSymbol(
       style: SimpleMarkerSymbolStyle.circle,
-      color: const Color(0xFF006400), // Dark green
+      color: const Color(0xFF006400),
       size: 20,
     );
     _markerOverlay.renderer = SimpleRenderer(symbol: symbol);
@@ -341,9 +341,6 @@ class FindRouteInMapState extends State<FindRouteInMap>
       final routeTaskInfo = _routeTask!.getRouteTaskInfo();
 
       final travelModes = routeTaskInfo.travelModes;
-      for (var mode in travelModes) {
-        print('Travel mode: ${mode.name}');
-      }
 
       _walkingGreenMode = travelModes.firstWhere(
         (mode) => mode.name == "WalkGreen",
@@ -374,7 +371,7 @@ class FindRouteInMapState extends State<FindRouteInMap>
       _mapViewController.graphicsOverlays.add(_shortestRouteOverlay!);
       _mapViewController.graphicsOverlays.add(_greenestRouteOverlay!);
     } else {
-      print("Map transportation network empty");
+      setState(() => _message = 'No transportation networks found in map');
     }
 
     setState(() => _ready = true);
@@ -390,7 +387,6 @@ class FindRouteInMapState extends State<FindRouteInMap>
       featureLayerExtent = featureLayer.fullExtent;
     }
 
-    // Convert screen point to map location
     final location = _mapViewController.screenToLocation(screen: localPosition);
     if (featureLayerExtent != null &&
         location != null &&
@@ -416,6 +412,12 @@ class FindRouteInMapState extends State<FindRouteInMap>
       selectedGraphic!.isSelected = false;
       setState(() => selectedGraphic = null);
     }
+
+    // Hide suggestion lists when user clicks on the map
+    setState(() {
+      _showFromSuggestions = false;
+      _showToSuggestions = false;
+    });
 
     final result = await _mapViewController.identifyGraphicsOverlay(
       _markerOverlay,
@@ -506,7 +508,6 @@ class FindRouteInMapState extends State<FindRouteInMap>
     _routeParameters!.setStops(stops);
 
     try {
-      // --- Shortest Route (Purple) ---
       final shortestParams = await _routeTask!.createDefaultParameters();
       shortestParams.setStops(stops);
       shortestParams.travelMode = _walkingShortestMode!;
@@ -585,7 +586,6 @@ class FindRouteInMapState extends State<FindRouteInMap>
   }
 
   void deleteMarker() async {
-    // Remove the selected graphic from the location marker overlay.
     _markerOverlay.graphics.remove(selectedGraphic);
     setState(() {
       if (selectedGraphic == _fromMarker) {
@@ -598,7 +598,6 @@ class FindRouteInMapState extends State<FindRouteInMap>
       selectedGraphic = null;
       _message = '';
     });
-    // Update the route to account for the deleted marker.
     await updateRoute();
   }
 
@@ -631,7 +630,7 @@ class FindRouteInMapState extends State<FindRouteInMap>
       _handleSearchChanged(value, (results) {
         setState(() {
           _fromSuggestions = results.take(3).toList();
-          _showSuggestions = _fromSuggestions.isNotEmpty;
+          _showFromSuggestions = _fromSuggestions.isNotEmpty;
         });
       });
 
@@ -653,7 +652,6 @@ class FindRouteInMapState extends State<FindRouteInMap>
     }
     final results = await getAddressSuggestions(value);
     updateSuggestions(results);
-    // Removed SnackBar logic here to avoid showing error on every keystroke
     if (results.isEmpty) {
       setState(() => _message = 'Address not found in map area');
     }
@@ -679,7 +677,6 @@ class FindRouteInMapState extends State<FindRouteInMap>
       fromSearchController: _fromSearchController,
       toSearchController: _toSearchController,
     );
-    // Center map on the geocoded location if available
     if (geocodeResult != null && geocodeResult.displayLocation is ArcGISPoint) {
       await _mapViewController.setViewpointCenter(
         geocodeResult.displayLocation as ArcGISPoint,
@@ -736,26 +733,36 @@ class FindRouteInMapState extends State<FindRouteInMap>
 
     if (graphicsOverlay.graphics.isEmpty) return;
 
-    // Assume the first graphic is the route
     final routeGraphic = graphicsOverlay.graphics.first;
 
-    // Optionally, mark this graphic as selected (if your renderer supports it)
     for (final graphic in graphicsOverlay.graphics) {
       graphic.isSelected = false;
     }
     routeGraphic.isSelected = true;
 
-    // Center the map on the route geometry
     final geometry = routeGraphic.geometry;
     if (geometry != null) {
       final extent = geometry.extent;
       await _mapViewController.setViewpointGeometry(
         extent,
-        paddingInDiPs: 48.0, // Add padding so limits aren't at the edge
+        paddingInDiPs: 48.0,
       );
     }
 
     setState(() {});
+  }
+
+  // Returns true if any graphics overlay has at least one graphic
+  bool get hasAnyGraphics {
+    final overlays = [
+      _markerOverlay,
+      _shortestRouteOverlay,
+      _greenestRouteOverlay,
+    ];
+    for (final overlay in overlays) {
+      if (overlay != null && overlay.graphics.isNotEmpty) return true;
+    }
+    return false;
   }
 }
 

@@ -6,6 +6,7 @@ class MapActionButton extends StatelessWidget {
   final Icon icon;
   final VoidCallback? onPressed;
   final double size;
+  final bool isDisabled;
 
   const MapActionButton({
     super.key,
@@ -14,23 +15,27 @@ class MapActionButton extends StatelessWidget {
     required this.icon,
     required this.onPressed,
     this.size = 40,
+    this.isDisabled = false,
   });
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      decoration: BoxDecoration(
-        color: backgroundColor,
-        shape: BoxShape.circle,
-        border: Border.all(color: borderColor, width: 2),
-      ),
-      width: size,
-      height: size,
-      child: IconButton(
-        icon: icon,
-        onPressed: onPressed,
-        padding: EdgeInsets.zero,
-        splashRadius: size / 2,
+    return Opacity(
+      opacity: isDisabled ? 0.4 : 1.0,
+      child: Container(
+        decoration: BoxDecoration(
+          color: backgroundColor,
+          shape: BoxShape.circle,
+          border: Border.all(color: borderColor, width: 2),
+        ),
+        width: size,
+        height: size,
+        child: IconButton(
+          icon: icon,
+          onPressed: isDisabled ? null : onPressed,
+          padding: EdgeInsets.zero,
+          splashRadius: size / 2,
+        ),
       ),
     );
   }
@@ -38,6 +43,7 @@ class MapActionButton extends StatelessWidget {
 
 class MapActionButtonsPanel extends StatelessWidget {
   final bool hasSelectedGraphic;
+  final bool hasAnyGraphics;
   final VoidCallback? onDeleteMarker;
   final VoidCallback? onReset;
   final VoidCallback? onShowInfo;
@@ -46,6 +52,7 @@ class MapActionButtonsPanel extends StatelessWidget {
   const MapActionButtonsPanel({
     super.key,
     required this.hasSelectedGraphic,
+    required this.hasAnyGraphics,
     required this.onDeleteMarker,
     required this.onReset,
     required this.onShowInfo,
@@ -74,13 +81,15 @@ class MapActionButtonsPanel extends StatelessWidget {
                 color: Colors.purple,
               ),
               onPressed: hasSelectedGraphic ? onDeleteMarker : null,
+              isDisabled: !hasSelectedGraphic,
             ),
             const SizedBox(height: 8),
             MapActionButton(
               backgroundColor: Colors.white,
               borderColor: Colors.purple.withOpacity(0.6),
               icon: const Icon(Icons.delete, size: 26, color: Colors.purple),
-              onPressed: onReset,
+              onPressed: hasAnyGraphics ? onReset : null,
+              isDisabled: !hasAnyGraphics,
             ),
             const SizedBox(height: 8),
             MapActionButton(

@@ -78,6 +78,7 @@ class _GreenSpaceMapState extends State<MapPage> with SampleStateSupport {
                     return MapActionButtonsPanel(
                       hasSelectedGraphic:
                           findRouteInMapState.selectedGraphic != null,
+                      hasAnyGraphics: findRouteInMapState.hasAnyGraphics,
                       onDeleteMarker: findRouteInMapState.deleteMarker,
                       onReset: findRouteInMapState.reset,
                       onShowInfo: () {
