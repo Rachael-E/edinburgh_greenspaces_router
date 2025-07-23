@@ -83,6 +83,8 @@ class FindRouteInMapState extends State<FindRouteInMap>
   final FocusNode _fromFocusNode = FocusNode();
   final FocusNode _toFocusNode = FocusNode();
 
+  static const String searchPromptMessage = 'Search or tap map to add location';
+
   @override
   void initState() {
     super.initState();
@@ -97,11 +99,9 @@ class FindRouteInMapState extends State<FindRouteInMap>
       } else {
         if (_fromMarker == null &&
             _fromSearchController.text.trim().isNotEmpty &&
-            _fromSearchController.text !=
-                'Search or tap the map to add a location') {
+            _fromSearchController.text != searchPromptMessage) {
           setState(() {
-            _fromSearchController.text =
-                'Search or tap the map to add a location';
+            _fromSearchController.text = searchPromptMessage;
           });
         }
       }
@@ -112,11 +112,9 @@ class FindRouteInMapState extends State<FindRouteInMap>
       } else {
         if (_toMarker == null &&
             _toSearchController.text.trim().isNotEmpty &&
-            _toSearchController.text !=
-                'Search or tap the map to add a location') {
+            _toSearchController.text != searchPromptMessage) {
           setState(() {
-            _toSearchController.text =
-                'Search or tap the map to add a location';
+            _toSearchController.text = searchPromptMessage;
           });
         }
       }
@@ -168,13 +166,13 @@ class FindRouteInMapState extends State<FindRouteInMap>
         (_fromMarker == null &&
                 _fromSearchController.text.trim().isEmpty &&
                 !_fromFocusNode.hasFocus)
-            ? 'Search or tap map to add location...'
+            ? '$searchPromptMessage...'
             : 'From...';
     String toHint =
         (_toMarker == null &&
                 _toSearchController.text.trim().isEmpty &&
                 !_toFocusNode.hasFocus)
-            ? 'Search or tap map to add location...'
+            ? '$searchPromptMessage...'
             : 'To...';
 
     return Scaffold(
