@@ -3,33 +3,9 @@ import 'package:flutter/material.dart';
 
 class GeocodeHandler {
   final LocatorTask locatorTask;
-  final void Function(String) onMessage;
   final void Function(VoidCallback) setState;
 
-  GeocodeHandler({
-    required this.locatorTask,
-    required this.onMessage,
-    required this.setState,
-  });
-
-  Future<void> reverseGeocode(Graphic graphic) async {
-    final reverseGeocodeParameters = ReverseGeocodeParameters()..maxResults = 1;
-    final reverseGeocodeResult = await locatorTask.reverseGeocode(
-      location: graphic.geometry as ArcGISPoint,
-      parameters: reverseGeocodeParameters,
-    );
-    final String address;
-    if (reverseGeocodeResult.isEmpty) {
-      address = 'No address found';
-    } else {
-      final attributes = reverseGeocodeResult.first.attributes;
-      final street = attributes['Address'] as String? ?? '';
-      final city = attributes['City'] as String? ?? '';
-      final region = attributes['Region'] as String? ?? '';
-      address = '$street, $city, $region';
-    }
-    setState(() => onMessage(address));
-  }
+  GeocodeHandler({required this.locatorTask, required this.setState});
 
   Future<List<String>> fetchSuggestions(
     String query, {
@@ -53,7 +29,7 @@ class GeocodeHandler {
         return s.label.trim();
       }).toList();
     } catch (e) {
-      setState(() => onMessage('Geocode suggestion error: $e'));
+      debugPrint('Suggestion error: $e');
       return [];
     }
   }
@@ -78,10 +54,6 @@ class GeocodeHandler {
         searchText: address,
         parameters: params,
       );
-      if (geocodeResults.isEmpty) {
-        setState(() => onMessage('Address not found in map area'));
-        return null;
-      }
       final location = geocodeResults.first.displayLocation;
       Geometry? projectedLocation = location;
       if (searchArea != null &&
@@ -93,18 +65,11 @@ class GeocodeHandler {
           outputSpatialReference: searchArea.spatialReference!,
         );
       }
-      if (projectedLocation == null) {
-        setState(() => onMessage('Address not found in map area'));
-        return null;
-      }
       if (searchArea != null &&
           !GeometryEngine.contains(
             geometry1: searchArea,
-            geometry2: projectedLocation,
+            geometry2: projectedLocation as ArcGISPoint,
           )) {
-        setState(
-          () => onMessage('Choose a location within the visible map area'),
-        );
         return null;
       }
       if (isFrom) {
@@ -114,14 +79,6 @@ class GeocodeHandler {
         fromMarker.isSelected = true;
         setFromMarker(fromMarker);
         setSelectedGraphic(fromMarker);
-        final parts = address.split(',');
-        setState(
-          () => onMessage(
-            parts.length >= 2
-                ? '${parts[0].trim()}, ${parts[1].trim()}'
-                : address.trim(),
-          ),
-        );
         fromSearchController.text = address;
       } else {
         setToMarker(null);
@@ -130,19 +87,11 @@ class GeocodeHandler {
         toMarker.isSelected = true;
         setToMarker(toMarker);
         setSelectedGraphic(toMarker);
-        final parts = address.split(',');
-        setState(
-          () => onMessage(
-            parts.length >= 2
-                ? '${parts[0].trim()}, ${parts[1].trim()}'
-                : address.trim(),
-          ),
-        );
         toSearchController.text = address;
       }
       return geocodeResults.first;
     } catch (e) {
-      setState(() => onMessage('Geocode error: $e'));
+      debugPrint('Geocode error: $e');
       return null;
     }
   }

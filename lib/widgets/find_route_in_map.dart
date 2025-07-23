@@ -34,7 +34,6 @@ class FindRouteInMapState extends State<FindRouteInMap>
   final _markerOverlay = GraphicsOverlay();
 
   Graphic? selectedGraphic;
-  var _message = '';
   GraphicsOverlay? _shortestRouteOverlay;
   GraphicsOverlay? _greenestRouteOverlay;
 
@@ -45,14 +44,15 @@ class FindRouteInMapState extends State<FindRouteInMap>
   double averageWalkingSpeedKmh = 5.0; // Average walking speed in km/h
 
   RouteTask? _routeTask;
-  RouteParameters? _routeParameters;
   var _ready = false;
   Graphic? _fromMarker;
   Graphic? _toMarker;
 
+  // ArcGISMap? _map;
+  FeatureLayer? _featureLayer;
+
   TravelMode? _walkingGreenMode;
   TravelMode? _walkingShortestMode;
-  TravelMode? _selectedTravelMode;
 
   final TextEditingController _fromSearchController = TextEditingController();
   List<String> _fromSuggestions = [];
@@ -76,9 +76,12 @@ class FindRouteInMapState extends State<FindRouteInMap>
     ),
   );
 
-  String? _selectedRouteType; // 'shortest', 'greenest', or null
+  String? _selectedRouteType;
 
   GeocodeHandler? _geocodeHandler;
+
+  final FocusNode _fromFocusNode = FocusNode();
+  final FocusNode _toFocusNode = FocusNode();
 
   @override
   void initState() {
@@ -86,13 +89,44 @@ class FindRouteInMapState extends State<FindRouteInMap>
     _mapViewController = ArcGISMapView.createController();
     _geocodeHandler = GeocodeHandler(
       locatorTask: _worldLocatorTask,
-      onMessage: (msg) => _message = msg,
       setState: setState,
     );
+    _fromFocusNode.addListener(() {
+      if (_fromFocusNode.hasFocus) {
+        setState(() => _showToSuggestions = false);
+      } else {
+        if (_fromMarker == null &&
+            _fromSearchController.text.trim().isNotEmpty &&
+            _fromSearchController.text !=
+                'Search or tap the map to add a location') {
+          setState(() {
+            _fromSearchController.text =
+                'Search or tap the map to add a location';
+          });
+        }
+      }
+    });
+    _toFocusNode.addListener(() {
+      if (_toFocusNode.hasFocus) {
+        setState(() => _showFromSuggestions = false);
+      } else {
+        if (_toMarker == null &&
+            _toSearchController.text.trim().isNotEmpty &&
+            _toSearchController.text !=
+                'Search or tap the map to add a location') {
+          setState(() {
+            _toSearchController.text =
+                'Search or tap the map to add a location';
+          });
+        }
+      }
+    });
   }
 
   @override
   void dispose() {
+    _fromFocusNode.dispose();
+    _toFocusNode.dispose();
     _mapViewController.dispose();
     super.dispose();
   }
@@ -103,7 +137,6 @@ class FindRouteInMapState extends State<FindRouteInMap>
         _shortestPercent.toStringAsFixed(2) ==
         _greenestPercent.toStringAsFixed(2);
 
-    // Calculate stats for the greener route
     String greenerStatsMessage = '';
     if (_shortestLengthKm != null &&
         _greenestLengthKm != null &&
@@ -131,208 +164,240 @@ class FindRouteInMapState extends State<FindRouteInMap>
           (_greenestLengthKm! / averageWalkingSpeedKmh) * 60;
     }
 
+    String fromHint =
+        (_fromMarker == null &&
+                _fromSearchController.text.trim().isEmpty &&
+                !_fromFocusNode.hasFocus)
+            ? 'Search or tap map to add location...'
+            : 'From...';
+    String toHint =
+        (_toMarker == null &&
+                _toSearchController.text.trim().isEmpty &&
+                !_toFocusNode.hasFocus)
+            ? 'Search or tap map to add location...'
+            : 'To...';
+
     return Scaffold(
       extendBodyBehindAppBar: true,
       appBar: AppBar(title: const Text(appBarTitle)),
-      body: Column(
-        children: [
-          // Top UI: search boxes and info rows
-          Padding(
-            padding: const EdgeInsets.only(
-              top: 58,
-              left: 5,
-              right: 5,
-              bottom: 5,
-            ),
-            child: Material(
-              elevation: 2,
-              borderRadius: BorderRadius.circular(8),
-              child: Padding(
-                padding: const EdgeInsets.all(5.0),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    // "From" search box
-                    SearchBox(
-                      controller: _fromSearchController,
-                      hintText: 'Search for a place...',
-                      showSuggestions: _showFromSuggestions,
-                      suggestions: _fromSuggestions,
-                      onChanged: _onFromSearchChanged,
-                      onSuggestionTap: (suggestion) async {
-                        _fromSearchController.text = suggestion;
-                        setState(() => _showFromSuggestions = false);
-                        await geocodeAddress(suggestion, isFrom: true);
-                        if (_fromMarker != null) {
-                          setState(() => selectedGraphic = _fromMarker);
-                        }
-                        await updateRoute();
-                        FocusScope.of(context).unfocus();
-                      },
-                      prefixIcon: Icons.search,
-                    ),
-                    const SizedBox(height: 5),
-                    // "To" search box
-                    SearchBox(
-                      controller: _toSearchController,
-                      hintText: 'To...',
-                      showSuggestions: _showToSuggestions,
-                      suggestions: _toSuggestions,
-                      onChanged: _onToSearchChanged,
-                      onSuggestionTap: (suggestion) async {
-                        _toSearchController.text = suggestion;
-                        setState(() => _showToSuggestions = false);
-                        await geocodeAddress(suggestion, isFrom: false);
-                        if (_toMarker != null) {
-                          debugPrint(
-                            'Selected to marker: ${_toMarker!.geometry}',
-                          );
-                          setState(() => selectedGraphic = _toMarker);
-                        } else {
-                          debugPrint('No to marker selected');
-                        }
-                        await updateRoute();
-                        FocusScope.of(context).unfocus();
-                      },
-                      prefixIcon: Icons.flag,
-                    ),
-                    const SizedBox(height: 5),
-                    // Always show route info rows and insights row
-                    Column(
-                      children: [
-                        RouteInfoRow(
-                          label: 'Shortest',
-                          selected: _selectedRouteType == 'shortest',
-                          color: Colors.purple,
-                          walkingTimeMinutes: shortestWalkingTimeMinutes,
-                          lengthKm: _shortestLengthKm,
-                          percentGreen: _shortestPercent,
-                          onTap: () {
-                            setState(() {
-                              if (_selectedRouteType == 'shortest') {
-                                _selectedRouteType = null;
-                                _shortestRouteOverlay?.clearSelection();
-                              } else {
-                                _selectedRouteType = 'shortest';
-                                centerOnRoute(_shortestRouteOverlay!);
-                              }
-                            });
-                          },
-                          icon: Icons.horizontal_rule,
-                        ),
-                        const SizedBox(height: 2),
-                        RouteInfoRow(
-                          label: 'Greenest',
-                          selected: _selectedRouteType == 'greenest',
-                          color: const Color(0xFF15B650),
-                          walkingTimeMinutes: greenestWalkingTimeMinutes,
-                          lengthKm: _greenestLengthKm,
-                          percentGreen: _greenestPercent,
-                          onTap: () {
-                            setState(() {
-                              if (_selectedRouteType == 'greenest') {
-                                _selectedRouteType = null;
-                                _greenestRouteOverlay?.clearSelection();
-                              } else {
-                                _selectedRouteType = 'greenest';
-                                centerOnRoute(_greenestRouteOverlay!);
-                              }
-                            });
-                          },
-                          icon: Icons.horizontal_rule,
-                        ),
-                        Padding(
-                          padding: const EdgeInsets.only(top: 5.0),
-                          child: Row(
-                            children: [
-                              Icon(
-                                Icons.insights,
-                                color: Colors.blueGrey,
-                                size: 20,
-                              ),
-                              const SizedBox(width: 8),
-                              Expanded(
-                                child: Text(
-                                  (_shortestLengthKm == null &&
-                                          _greenestLengthKm == null)
-                                      ? 'Tap or search for places to draw routes'
-                                      : (showNoOptimumGreenerRoute
-                                          ? 'No optimum greener route found'
-                                          : (greenerStatsMessage.isNotEmpty
-                                              ? greenerStatsMessage
-                                              : '—')),
-                                  style: TextStyle(
-                                    color: Colors.grey[800],
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.w500,
+      body: GestureDetector(
+        behavior: HitTestBehavior.translucent,
+        onTap: () {
+          FocusScope.of(context).unfocus();
+          setState(() {
+            _showFromSuggestions = false;
+            _showToSuggestions = false;
+          });
+        },
+        child: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.only(
+                top: 58,
+                left: 5,
+                right: 5,
+                bottom: 5,
+              ),
+              child: Material(
+                elevation: 2,
+                borderRadius: BorderRadius.circular(8),
+                child: Padding(
+                  padding: const EdgeInsets.all(5.0),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      SearchBox(
+                        controller: _fromSearchController,
+                        hintText: fromHint,
+                        showSuggestions: _showFromSuggestions,
+                        suggestions: _fromSuggestions,
+                        onChanged: _onFromSearchChanged,
+                        onSuggestionTap: (suggestion) async {
+                          _fromSearchController.text = suggestion;
+                          setState(() => _showFromSuggestions = false);
+                          await geocodeAddress(suggestion, isFrom: true);
+                          if (_fromMarker != null) {
+                            setState(() => selectedGraphic = _fromMarker);
+                          }
+                          await updateRoute();
+                          FocusScope.of(context).unfocus();
+                        },
+                        prefixIcon: Icons.search,
+                        focusNode: _fromFocusNode,
+                      ),
+                      const SizedBox(height: 5),
+                      SearchBox(
+                        controller: _toSearchController,
+                        hintText: toHint,
+                        showSuggestions: _showToSuggestions,
+                        suggestions: _toSuggestions,
+                        onChanged: _onToSearchChanged,
+                        onSuggestionTap: (suggestion) async {
+                          _toSearchController.text = suggestion;
+                          setState(() => _showToSuggestions = false);
+                          await geocodeAddress(suggestion, isFrom: false);
+                          if (_toMarker != null) {
+                            debugPrint(
+                              'Selected to marker: ${_toMarker!.geometry}',
+                            );
+                            setState(() => selectedGraphic = _toMarker);
+                          } else {
+                            debugPrint('No to marker selected');
+                          }
+                          await updateRoute();
+                          FocusScope.of(context).unfocus();
+                        },
+                        prefixIcon: Icons.flag,
+                        focusNode: _toFocusNode,
+                      ),
+                      const SizedBox(height: 5),
+                      Column(
+                        children: [
+                          RouteInfoRow(
+                            label: 'Shortest',
+                            selected:
+                                _selectedRouteType == 'shortest' &&
+                                _shortestLengthKm != null,
+                            color: Colors.purple,
+                            walkingTimeMinutes: shortestWalkingTimeMinutes,
+                            lengthKm: _shortestLengthKm,
+                            percentGreen: _shortestPercent,
+                            isDisabled: _shortestLengthKm == null,
+                            onTap: () {
+                              setState(() {
+                                if (_selectedRouteType == 'shortest') {
+                                  _selectedRouteType = null;
+                                  _shortestRouteOverlay?.clearSelection();
+                                } else {
+                                  _selectedRouteType = 'shortest';
+                                  centerOnRoute(_shortestRouteOverlay!);
+                                }
+                              });
+                            },
+                            icon: Icons.horizontal_rule,
+                          ),
+                          const SizedBox(height: 2),
+                          RouteInfoRow(
+                            label: 'Greenest',
+                            selected:
+                                _selectedRouteType == 'greenest' &&
+                                _greenestLengthKm != null,
+                            color: const Color(0xFF15B650),
+                            walkingTimeMinutes: greenestWalkingTimeMinutes,
+                            lengthKm: _greenestLengthKm,
+                            percentGreen: _greenestPercent,
+                            isDisabled:
+                                _greenestLengthKm ==
+                                null, // Disable if no route
+                            onTap: () {
+                              setState(() {
+                                if (_selectedRouteType == 'greenest') {
+                                  _selectedRouteType = null;
+                                  _greenestRouteOverlay?.clearSelection();
+                                } else {
+                                  _selectedRouteType = 'greenest';
+                                  centerOnRoute(_greenestRouteOverlay!);
+                                }
+                              });
+                            },
+                            icon: Icons.horizontal_rule,
+                          ),
+                          Padding(
+                            padding: const EdgeInsets.only(top: 5.0),
+                            child: Row(
+                              children: [
+                                Icon(
+                                  Icons.insights,
+                                  color: Colors.blueGrey,
+                                  size: 20,
+                                ),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: Text(
+                                    (_shortestLengthKm == null &&
+                                            _greenestLengthKm == null)
+                                        ? 'Tap or search for places to draw routes'
+                                        : (showNoOptimumGreenerRoute
+                                            ? 'No optimum greener route found'
+                                            : (greenerStatsMessage.isNotEmpty
+                                                ? greenerStatsMessage
+                                                : '—')),
+                                    style: TextStyle(
+                                      color: Colors.grey[800],
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w500,
+                                    ),
                                   ),
                                 ),
-                              ),
-                            ],
+                              ],
+                            ),
                           ),
-                        ),
-                      ],
-                    ),
-                  ],
+                        ],
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),
-          ),
-          Expanded(
-            child: Stack(
-              children: [
-                ArcGISMapView(
-                  key: ValueKey(
-                    'arcgis_map_view_${widget.mmpkData.map.item?.itemId}',
+            Expanded(
+              child: Stack(
+                children: [
+                  ArcGISMapView(
+                    key: ValueKey(
+                      'arcgis_map_view_${widget.mmpkData.map.item?.itemId}',
+                    ),
+                    controllerProvider: () => _mapViewController,
+                    onMapViewReady: onMapViewReady,
+                    onTap: (localPosition) {
+                      onTap(localPosition);
+                      setState(() {
+                        _selectedRouteType = null;
+                        _shortestRouteOverlay?.clearSelection();
+                        _greenestRouteOverlay?.clearSelection();
+                      });
+                    },
                   ),
-                  controllerProvider: () => _mapViewController,
-                  onMapViewReady: onMapViewReady,
-                  onTap: (localPosition) {
-                    onTap(localPosition);
-                    setState(() {
-                      _selectedRouteType = null;
-                      _shortestRouteOverlay?.clearSelection();
-                      _greenestRouteOverlay?.clearSelection();
-                    });
-                  },
-                ),
-                if (widget.actionButtonsBuilder != null)
-                  Positioned(
-                    left: 24,
-                    right: 24,
-                    bottom: 12,
-                    child: widget.actionButtonsBuilder!(context, this),
-                  ),
-                Visibility(
-                  visible: !_ready,
-                  child: SizedBox.expand(
-                    child: Container(
-                      color: Colors.white30,
-                      child: const Center(child: CircularProgressIndicator()),
+                  if (widget.actionButtonsBuilder != null)
+                    Positioned(
+                      left: 24,
+                      right: 24,
+                      bottom: 12,
+                      child: widget.actionButtonsBuilder!(context, this),
+                    ),
+                  Visibility(
+                    visible: !_ready,
+                    child: SizedBox.expand(
+                      child: Container(
+                        color: Colors.white30,
+                        child: const Center(child: CircularProgressIndicator()),
+                      ),
                     ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
 
   void onMapViewReady() async {
     final map = widget.mmpkData.map;
+
     final center = map.initialViewpoint?.targetGeometry.extent.center;
     if (center != null) {
       map.initialViewpoint = Viewpoint.fromCenter(center, scale: 15000.0);
     }
 
     _mapViewController.arcGISMap = map;
-    await _worldLocatorTask.load();
-
-    if (center == null) {
-      setState(() => _message = 'Map center not available');
+    // _map = map;
+    if (map.operationalLayers.isNotEmpty &&
+        map.operationalLayers[0] is FeatureLayer) {
+      _featureLayer = map.operationalLayers[0] as FeatureLayer;
     }
+
+    await _worldLocatorTask.load();
 
     final symbol = SimpleMarkerSymbol(
       style: SimpleMarkerSymbolStyle.circle,
@@ -345,7 +410,7 @@ class FindRouteInMapState extends State<FindRouteInMap>
     if (map.transportationNetworks.isNotEmpty) {
       final dataset = map.transportationNetworks.first;
       _routeTask = RouteTask.withDataset(dataset);
-      _routeParameters = await _routeTask!.createDefaultParameters();
+      await _routeTask!.load();
       final routeTaskInfo = _routeTask!.getRouteTaskInfo();
 
       final travelModes = routeTaskInfo.travelModes;
@@ -356,9 +421,6 @@ class FindRouteInMapState extends State<FindRouteInMap>
       _walkingShortestMode = travelModes.firstWhere(
         (mode) => mode.name == "WalkShortest",
       );
-
-      _selectedTravelMode = _walkingGreenMode;
-      _routeParameters!.travelMode = _selectedTravelMode;
 
       final purpleLine = SimpleLineSymbol(
         style: SimpleLineSymbolStyle.solid,
@@ -378,22 +440,13 @@ class FindRouteInMapState extends State<FindRouteInMap>
 
       _mapViewController.graphicsOverlays.add(_shortestRouteOverlay!);
       _mapViewController.graphicsOverlays.add(_greenestRouteOverlay!);
-    } else {
-      setState(() => _message = 'No transportation networks found in map');
     }
 
     setState(() => _ready = true);
   }
 
   void onTap(Offset localPosition) async {
-    ArcGISMap? map = _mapViewController.arcGISMap;
-    Geometry? featureLayerExtent;
-    if (map != null &&
-        map.operationalLayers.isNotEmpty &&
-        map.operationalLayers[0] is FeatureLayer) {
-      final featureLayer = map.operationalLayers[0] as FeatureLayer;
-      featureLayerExtent = featureLayer.fullExtent;
-    }
+    Geometry? featureLayerExtent = _featureLayer?.fullExtent;
 
     final location = _mapViewController.screenToLocation(screen: localPosition);
     if (featureLayerExtent != null &&
@@ -410,9 +463,7 @@ class FindRouteInMapState extends State<FindRouteInMap>
           ),
         );
       });
-      setState(() {
-        _message = 'Choose a location within the visible map area';
-      });
+
       return;
     }
 
@@ -421,7 +472,6 @@ class FindRouteInMapState extends State<FindRouteInMap>
       setState(() => selectedGraphic = null);
     }
 
-    // Hide suggestion lists when user clicks on the map
     setState(() {
       _showFromSuggestions = false;
       _showToSuggestions = false;
@@ -438,9 +488,6 @@ class FindRouteInMapState extends State<FindRouteInMap>
       graphicToSelect = result.graphics.first;
     } else {
       if (_fromMarker != null && _toMarker != null) {
-        setState(() {
-          _message = 'Only two markers allowed (start and end).';
-        });
         return;
       }
 
@@ -481,7 +528,6 @@ class FindRouteInMapState extends State<FindRouteInMap>
             _toSearchController.text = address;
           }
           selectedGraphic = (_toMarker ?? _fromMarker);
-          _message = address;
         });
         graphicToSelect = _toMarker ?? _fromMarker;
       }
@@ -494,15 +540,8 @@ class FindRouteInMapState extends State<FindRouteInMap>
     await updateRoute();
   }
 
-  Future<void> reverseGeocode(Graphic graphic) async {
-    await _geocodeHandler?.reverseGeocode(graphic);
-  }
-
   Future<void> updateRoute() async {
-    if (_routeTask == null ||
-        _routeParameters == null ||
-        _fromMarker == null ||
-        _toMarker == null) {
+    if (_routeTask == null || _fromMarker == null || _toMarker == null) {
       _shortestRouteOverlay?.graphics.clear();
       _greenestRouteOverlay?.graphics.clear();
       return;
@@ -512,11 +551,10 @@ class FindRouteInMapState extends State<FindRouteInMap>
       Stop(_fromMarker!.geometry! as ArcGISPoint),
       Stop(_toMarker!.geometry! as ArcGISPoint),
     ];
-    _routeParameters!.clearStops();
-    _routeParameters!.setStops(stops);
 
     try {
       final shortestParams = await _routeTask!.createDefaultParameters();
+      shortestParams.clearStops();
       shortestParams.setStops(stops);
       shortestParams.travelMode = _walkingShortestMode!;
       final shortestResult = await _routeTask!.solveRoute(shortestParams);
@@ -535,48 +573,42 @@ class FindRouteInMapState extends State<FindRouteInMap>
 
         _shortestLengthKm = shortestLength / 1000;
         _shortestPercent = shortestPercent;
-        debugPrint('Shortest route found with length: $shortestLength');
       }
 
       final greenestParams = await _routeTask!.createDefaultParameters();
+      greenestParams.clearStops();
       greenestParams.setStops(stops);
       greenestParams.travelMode = _walkingGreenMode!;
       final greenestResult = await _routeTask!.solveRoute(greenestParams);
       _greenestRouteOverlay?.graphics.clear();
-      double? greentLength;
+      double? greenLength;
       double greenestPercent = 0.0;
 
       if (greenestResult.routes.isNotEmpty) {
         final greenestRoute = greenestResult.routes.first;
         final routeGeometry = greenestRoute.routeGeometry;
         _greenestRouteOverlay?.graphics.add(Graphic(geometry: routeGeometry));
-        greentLength = greenestRoute.totalLength;
-
+        greenLength = greenestRoute.totalLength;
         greenestPercent = await showRoutePolygonOverlapPercent(
           routeGeometry as Polyline,
         );
 
-        _greenestLengthKm = greentLength / 1000;
+        _greenestLengthKm = greenLength / 1000;
         _greenestPercent = greenestPercent;
       }
 
       setState(() {
-        _message =
-            'Shortest: ${shortestLength != null ? (shortestLength / 1000).toStringAsFixed(2) : "N/A"} km '
-            '(${shortestPercent.toStringAsFixed(1)}% in polygon), '
-            'Greenest: ${greentLength != null ? (greentLength / 1000).toStringAsFixed(2) : "N/A"} km '
-            '(${greenestPercent.toStringAsFixed(1)}% in polygon)';
-        // Highlight greenest route info row and graphic
         if (_greenestRouteOverlay != null &&
             _greenestRouteOverlay!.graphics.isNotEmpty) {
           _selectedRouteType = 'greenest';
           centerOnRoute(_greenestRouteOverlay!);
         }
       });
-    } on ArcGISException catch (e) {
+    } on ArcGISException catch (e, stack) {
       _shortestRouteOverlay?.graphics.clear();
       _greenestRouteOverlay?.graphics.clear();
       showError(e);
+      print('ArcGIS error: $e\n$stack');
     }
   }
 
@@ -590,8 +622,7 @@ class FindRouteInMapState extends State<FindRouteInMap>
       _toMarker = null;
       _fromSearchController.clear();
       _toSearchController.clear();
-      _message = '';
-      _selectedTravelMode = null;
+      // _message = '';
       _shortestLengthKm = null;
       _greenestLengthKm = null;
       _shortestPercent = 0.0;
@@ -610,7 +641,7 @@ class FindRouteInMapState extends State<FindRouteInMap>
         _toSearchController.clear();
       }
       selectedGraphic = null;
-      _message = '';
+      // _message = '';
     });
     await updateRoute();
   }
@@ -625,14 +656,8 @@ class FindRouteInMapState extends State<FindRouteInMap>
   }
 
   Future<List<String>> getAddressSuggestions(String query) async {
-    ArcGISMap? map = _mapViewController.arcGISMap;
-    Geometry? featureLayerExtent;
-    if (map != null &&
-        map.operationalLayers.isNotEmpty &&
-        map.operationalLayers[0] is FeatureLayer) {
-      final featureLayer = map.operationalLayers[0] as FeatureLayer;
-      featureLayerExtent = featureLayer.fullExtent;
-    }
+    Geometry? featureLayerExtent = _featureLayer?.fullExtent;
+
     return await _geocodeHandler?.fetchSuggestions(
           query,
           searchArea: featureLayerExtent,
@@ -666,20 +691,19 @@ class FindRouteInMapState extends State<FindRouteInMap>
     }
     final results = await getAddressSuggestions(value);
     updateSuggestions(results);
-    if (results.isEmpty) {
-      setState(() => _message = 'Address not found in map area');
-    }
   }
 
   Future<void> geocodeAddress(String address, {required bool isFrom}) async {
-    ArcGISMap? map = _mapViewController.arcGISMap;
-    Geometry? featureLayerExtent;
-    if (map != null &&
-        map.operationalLayers.isNotEmpty &&
-        map.operationalLayers[0] is FeatureLayer) {
-      final featureLayer = map.operationalLayers[0] as FeatureLayer;
-      featureLayerExtent = featureLayer.fullExtent;
+    Geometry? featureLayerExtent = _featureLayer?.fullExtent;
+
+    if (isFrom && _fromMarker != null) {
+      _markerOverlay.graphics.remove(_fromMarker);
+      _fromMarker = null;
+    } else if (!isFrom && _toMarker != null) {
+      _markerOverlay.graphics.remove(_toMarker);
+      _toMarker = null;
     }
+
     final geocodeResult = await _geocodeHandler?.geocodeAddress(
       address: address,
       isFrom: isFrom,
@@ -700,14 +724,7 @@ class FindRouteInMapState extends State<FindRouteInMap>
   }
 
   Future<double> showRoutePolygonOverlapPercent(Geometry routeGeometry) async {
-    final map = _mapViewController.arcGISMap;
-    if (map == null ||
-        map.operationalLayers.isEmpty ||
-        map.operationalLayers[0] is! FeatureLayer) {
-      return 0.0;
-    }
-    final featureLayer = map.operationalLayers[0] as FeatureLayer;
-    final featureTable = featureLayer.featureTable;
+    final featureTable = _featureLayer?.featureTable;
 
     final queryParams = QueryParameters();
     final queryResult = await featureTable?.queryFeatures(queryParams);
@@ -766,7 +783,6 @@ class FindRouteInMapState extends State<FindRouteInMap>
     setState(() {});
   }
 
-  // Returns true if any graphics overlay has at least one graphic
   bool get hasAnyGraphics {
     final overlays = [
       _markerOverlay,
