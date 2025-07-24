@@ -31,6 +31,7 @@ class FindRouteInMap extends StatefulWidget {
 class FindRouteInMapState extends State<FindRouteInMap>
     with SampleStateSupport {
   late ArcGISMapViewController _mapViewController;
+  late ArcGISMap _map;
   final _markerOverlay = GraphicsOverlay();
 
   Graphic? selectedGraphic;
@@ -41,14 +42,13 @@ class FindRouteInMapState extends State<FindRouteInMap>
   double? _greenestLengthKm;
   double _shortestPercent = 0.0;
   double _greenestPercent = 0.0;
-  double averageWalkingSpeedKmh = 5.0; // Average walking speed in km/h
+  final double _averageWalkingSpeedKmh = 5.0; // Average walking speed in km/h
 
   RouteTask? _routeTask;
   var _ready = false;
   Graphic? _fromMarker;
   Graphic? _toMarker;
 
-  // ArcGISMap? _map;
   FeatureLayer? _featureLayer;
 
   TravelMode? _walkingGreenMode;
@@ -135,45 +135,9 @@ class FindRouteInMapState extends State<FindRouteInMap>
         _shortestPercent.toStringAsFixed(2) ==
         _greenestPercent.toStringAsFixed(2);
 
-    String greenerStatsMessage = '';
-    if (_shortestLengthKm != null &&
-        _greenestLengthKm != null &&
-        !showNoOptimumGreenerRoute) {
-      final double greenestTime =
-          (_greenestLengthKm! / averageWalkingSpeedKmh) * 60;
-      final double shortestTime =
-          (_shortestLengthKm! / averageWalkingSpeedKmh) * 60;
-      final double timeDiff = greenestTime - shortestTime;
-      final double percentDiff = _greenestPercent - _shortestPercent;
-      greenerStatsMessage =
-          'Greenest route is ${timeDiff.abs().toStringAsFixed(1)} min ${timeDiff >= 0 ? "longer" : "shorter"} & '
-          '${percentDiff.abs().toStringAsFixed(1)}% ${percentDiff >= 0 ? "greener" : "less green"}';
-    }
-
-    double? shortestWalkingTimeMinutes;
-    if (_shortestLengthKm != null) {
-      shortestWalkingTimeMinutes =
-          (_shortestLengthKm! / averageWalkingSpeedKmh) * 60;
-    }
-
-    double? greenestWalkingTimeMinutes;
-    if (_greenestLengthKm != null) {
-      greenestWalkingTimeMinutes =
-          (_greenestLengthKm! / averageWalkingSpeedKmh) * 60;
-    }
-
-    String fromHint =
-        (_fromMarker == null &&
-                _fromSearchController.text.trim().isEmpty &&
-                !_fromFocusNode.hasFocus)
-            ? '$searchPromptMessage...'
-            : 'From...';
-    String toHint =
-        (_toMarker == null &&
-                _toSearchController.text.trim().isEmpty &&
-                !_toFocusNode.hasFocus)
-            ? '$searchPromptMessage...'
-            : 'To...';
+    String greenerStatsMessage = setInsightsTextMessage(
+      showNoOptimumGreenerRoute,
+    );
 
     return Scaffold(
       extendBodyBehindAppBar: true,
@@ -206,7 +170,7 @@ class FindRouteInMapState extends State<FindRouteInMap>
                     children: [
                       SearchBox(
                         controller: _fromSearchController,
-                        hintText: fromHint,
+                        hintText: setSearchHintText(_fromMarker),
                         showSuggestions: _showFromSuggestions,
                         suggestions: _fromSuggestions,
                         onChanged: _onFromSearchChanged,
@@ -226,7 +190,7 @@ class FindRouteInMapState extends State<FindRouteInMap>
                       const SizedBox(height: 5),
                       SearchBox(
                         controller: _toSearchController,
-                        hintText: toHint,
+                        hintText: setSearchHintText(_toMarker),
                         showSuggestions: _showToSuggestions,
                         suggestions: _toSuggestions,
                         onChanged: _onToSearchChanged,
@@ -257,7 +221,9 @@ class FindRouteInMapState extends State<FindRouteInMap>
                                 _selectedRouteType == 'shortest' &&
                                 _shortestLengthKm != null,
                             color: Colors.purple,
-                            walkingTimeMinutes: shortestWalkingTimeMinutes,
+                            walkingTimeMinutes: getWalkingTimeMinutes(
+                              _shortestLengthKm,
+                            ),
                             lengthKm: _shortestLengthKm,
                             percentGreen: _shortestPercent,
                             isDisabled: _shortestLengthKm == null,
@@ -281,7 +247,9 @@ class FindRouteInMapState extends State<FindRouteInMap>
                                 _selectedRouteType == 'greenest' &&
                                 _greenestLengthKm != null,
                             color: const Color(0xFF15B650),
-                            walkingTimeMinutes: greenestWalkingTimeMinutes,
+                            walkingTimeMinutes: getWalkingTimeMinutes(
+                              _greenestLengthKm,
+                            ),
                             lengthKm: _greenestLengthKm,
                             percentGreen: _greenestPercent,
                             isDisabled:
@@ -380,19 +348,56 @@ class FindRouteInMapState extends State<FindRouteInMap>
     );
   }
 
-  void onMapViewReady() async {
-    final map = widget.mmpkData.map;
+  String setInsightsTextMessage(bool showNoOptimumGreenerRoute) {
+    String greenerStatsMessage = '';
+    if (_shortestLengthKm != null &&
+        _greenestLengthKm != null &&
+        !showNoOptimumGreenerRoute) {
+      final double greenestTime =
+          (_greenestLengthKm! / _averageWalkingSpeedKmh) * 60;
+      final double shortestTime =
+          (_shortestLengthKm! / _averageWalkingSpeedKmh) * 60;
+      final double timeDiff = greenestTime - shortestTime;
+      final double percentDiff = _greenestPercent - _shortestPercent;
+      greenerStatsMessage =
+          'Greenest route is ${timeDiff.abs().toStringAsFixed(1)} min ${timeDiff >= 0 ? "longer" : "shorter"} & '
+          '${percentDiff.abs().toStringAsFixed(1)}% ${percentDiff >= 0 ? "greener" : "less green"}';
+    }
+    return greenerStatsMessage;
+  }
 
-    final center = map.initialViewpoint?.targetGeometry.extent.center;
+  double? getWalkingTimeMinutes(double? lengthKm) {
+    double? walkingTimeMinutes;
+
+    if (lengthKm != null) {
+      walkingTimeMinutes = (lengthKm / _averageWalkingSpeedKmh) * 60;
+    }
+    return walkingTimeMinutes;
+  }
+
+  String setSearchHintText(Graphic? markerGraphic) {
+    String searchHintText =
+        (markerGraphic == null &&
+                _toSearchController.text.trim().isEmpty &&
+                !_toFocusNode.hasFocus)
+            ? '$searchPromptMessage...'
+            : '';
+    return searchHintText;
+  }
+
+  void onMapViewReady() async {
+    _map = widget.mmpkData.map;
+
+    final center = _map.initialViewpoint?.targetGeometry.extent.center;
     if (center != null) {
-      map.initialViewpoint = Viewpoint.fromCenter(center, scale: 15000.0);
+      _map.initialViewpoint = Viewpoint.fromCenter(center, scale: 15000.0);
     }
 
-    _mapViewController.arcGISMap = map;
+    _mapViewController.arcGISMap = _map;
     // _map = map;
-    if (map.operationalLayers.isNotEmpty &&
-        map.operationalLayers[0] is FeatureLayer) {
-      _featureLayer = map.operationalLayers[0] as FeatureLayer;
+    if (_map.operationalLayers.isNotEmpty &&
+        _map.operationalLayers[0] is FeatureLayer) {
+      _featureLayer = _map.operationalLayers[0] as FeatureLayer;
     }
 
     await _worldLocatorTask.load();
@@ -405,8 +410,8 @@ class FindRouteInMapState extends State<FindRouteInMap>
     _markerOverlay.renderer = SimpleRenderer(symbol: symbol);
     _mapViewController.graphicsOverlays.add(_markerOverlay);
 
-    if (map.transportationNetworks.isNotEmpty) {
-      final dataset = map.transportationNetworks.first;
+    if (_map.transportationNetworks.isNotEmpty) {
+      final dataset = _map.transportationNetworks.first;
       _routeTask = RouteTask.withDataset(dataset);
       await _routeTask!.load();
       final routeTaskInfo = _routeTask!.getRouteTaskInfo();
@@ -610,17 +615,23 @@ class FindRouteInMapState extends State<FindRouteInMap>
     }
   }
 
-  void reset() {
+  Future<void> reset() async {
     _markerOverlay.graphics.clear();
     _shortestRouteOverlay?.graphics.clear();
     _greenestRouteOverlay?.graphics.clear();
+    final center = _featureLayer?.fullExtent?.center;
+    if (center != null) {
+      await _mapViewController.setViewpointAnimated(
+        Viewpoint.fromCenter(center, scale: 30000.0, rotation: 0),
+        duration: 1,
+      );
+    }
     setState(() {
       selectedGraphic = null;
       _fromMarker = null;
       _toMarker = null;
       _fromSearchController.clear();
       _toSearchController.clear();
-      // _message = '';
       _shortestLengthKm = null;
       _greenestLengthKm = null;
       _shortestPercent = 0.0;
@@ -776,6 +787,7 @@ class FindRouteInMapState extends State<FindRouteInMap>
         extent,
         paddingInDiPs: 48.0,
       );
+      _mapViewController.setViewpointRotation(angleDegrees: 0);
     }
 
     setState(() {});

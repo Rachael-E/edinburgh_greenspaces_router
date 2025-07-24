@@ -11,7 +11,7 @@ class SearchBox extends StatelessWidget {
   final FocusNode? focusNode;
 
   const SearchBox({
-    Key? key,
+    super.key,
     required this.controller,
     required this.hintText,
     required this.showSuggestions,
@@ -20,7 +20,7 @@ class SearchBox extends StatelessWidget {
     required this.onSuggestionTap,
     required this.prefixIcon,
     this.focusNode,
-  }) : super(key: key);
+  });
 
   @override
   Widget build(BuildContext context) {

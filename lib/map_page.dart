@@ -111,8 +111,6 @@ class _GreenSpaceMapState extends State<MapPage> with SampleStateSupport {
   }
 }
 
-// A page for a specific map loaded from a mobile map package.
-
 mixin SampleStateSupport<T extends StatefulWidget> on State<T> {
   @override
   void setState(VoidCallback fn) {
