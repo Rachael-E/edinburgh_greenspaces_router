@@ -262,10 +262,12 @@ class FindRouteInMapState extends State<FindRouteInMap>
                           Padding(
                             padding: const EdgeInsets.only(top: 5.0),
                             child: Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              crossAxisAlignment: CrossAxisAlignment.center,
                               children: [
                                 Icon(
                                   Icons.insights,
-                                  color: Colors.blueGrey,
+                                  color: const Color.fromARGB(255, 33, 160, 37),
                                   size: 20,
                                 ),
                                 const SizedBox(width: 8),
@@ -281,9 +283,10 @@ class FindRouteInMapState extends State<FindRouteInMap>
                                                 : '—')),
                                     style: TextStyle(
                                       color: Colors.grey[800],
-                                      fontSize: 12,
-                                      fontWeight: FontWeight.w500,
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.w700,
                                     ),
+                                    // textAlign: TextAlign.center,
                                   ),
                                 ),
                               ],
@@ -418,16 +421,17 @@ class FindRouteInMapState extends State<FindRouteInMap>
 
       final purpleLine = SimpleLineSymbol(
         style: SimpleLineSymbolStyle.solid,
-        color: Colors.purple,
-        width: 5.0,
+        color: Colors.purple.withValues(alpha: 0.4),
+
+        width: 13.0,
       );
       _shortestRouteOverlay =
           GraphicsOverlay()..renderer = SimpleRenderer(symbol: purpleLine);
 
       final greenLine = SimpleLineSymbol(
         style: SimpleLineSymbolStyle.solid,
-        color: const Color(0xFF15B650),
-        width: 5.0,
+        color: const Color(0xFF15B650).withValues(alpha: 0.4),
+        width: 13.0,
       );
       _greenestRouteOverlay =
           GraphicsOverlay()..renderer = SimpleRenderer(symbol: greenLine);

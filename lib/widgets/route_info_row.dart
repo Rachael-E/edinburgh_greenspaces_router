@@ -60,7 +60,7 @@ class RouteInfoRow extends StatelessWidget {
                 style: const TextStyle(
                   color: Colors.black,
                   fontWeight: FontWeight.bold,
-                  fontSize: 12,
+                  fontSize: 13,
                 ),
               ),
               const SizedBox(width: 9),
