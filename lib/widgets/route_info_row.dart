@@ -53,8 +53,7 @@ class RouteInfoRow extends StatelessWidget {
           padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 4),
           child: Row(
             children: [
-              Icon(icon, color: color, size: 20),
-              const SizedBox(width: 8),
+              const SizedBox(width: 2),
               Text(
                 label,
                 style: const TextStyle(
@@ -63,8 +62,6 @@ class RouteInfoRow extends StatelessWidget {
                   fontSize: 13,
                 ),
               ),
-              const SizedBox(width: 9),
-              Container(width: 1, height: 24, color: Colors.grey[400]),
               const SizedBox(width: 8),
               Icon(Icons.directions_walk, color: color, size: 16),
               const SizedBox(width: 4),

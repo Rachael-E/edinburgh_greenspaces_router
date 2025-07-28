@@ -202,7 +202,7 @@ class FindRouteInMapState extends State<FindRouteInMap>
                       Column(
                         children: [
                           RouteInfoRow(
-                            label: 'Shortest',
+                            label: 'Shortest ',
                             selected:
                                 _selectedRouteType == 'shortest' &&
                                 _shortestLengthKm != null,
@@ -255,7 +255,11 @@ class FindRouteInMapState extends State<FindRouteInMap>
                             icon: Icons.horizontal_rule,
                           ),
                           Padding(
-                            padding: const EdgeInsets.only(top: 5.0),
+                            padding: const EdgeInsets.only(
+                              top: 7.0,
+                              bottom: 3.0,
+                              left: 3.0,
+                            ),
                             child: Row(
                               mainAxisAlignment: MainAxisAlignment.center,
                               crossAxisAlignment: CrossAxisAlignment.center,
