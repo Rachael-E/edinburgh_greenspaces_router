@@ -16,8 +16,8 @@ class _GreenSpaceMapState extends State<MapPage> {
   bool? _alreadyDownloaded;
 
   String info =
-      'This app uses mobile map package data downloaded from ArcGIS Online to calculate nature first routes in Edinburgh.'
-      'Disclaimer: This app is for inspiration only. Route results may not reflect real-world walkability. The routing does not account for elevation differences (e.g. bridges or underpasses) or whether streets are pedestrian-only or vehicle-accessible.';
+      'This app uses mobile map package data downloaded from ArcGIS Online to find greener walking routes in Edinburgh.'
+      'Disclaimer: This app is for inspiration and planning only. Route results may not reflect real-world walkability. The routing does not account for elevation differences (e.g. bridges or underpasses), safe road crossings, or whether streets are pedestrian-only or vehicle-accessible.';
   @override
   void initState() {
     super.initState();
