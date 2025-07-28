@@ -190,12 +190,7 @@ class FindRouteInMapState extends State<FindRouteInMap>
                           setState(() => _showToSuggestions = false);
                           await geocodeAddress(suggestion, isFrom: false);
                           if (_toMarker != null) {
-                            debugPrint(
-                              'Selected to marker: ${_toMarker!.geometry}',
-                            );
                             setState(() => selectedGraphic = _toMarker);
-                          } else {
-                            debugPrint('No to marker selected');
                           }
                           await updateRoute();
                           FocusScope.of(context).unfocus();
@@ -607,7 +602,6 @@ class FindRouteInMapState extends State<FindRouteInMap>
       _shortestRouteOverlay?.graphics.clear();
       _greenestRouteOverlay?.graphics.clear();
       showError(e);
-      print('ArcGIS error: $e\n$stack');
     }
   }
 
