@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-class SearchBox extends StatelessWidget {
+class SearchBox extends StatefulWidget {
   final TextEditingController controller;
   final String hintText;
   final bool showSuggestions;
@@ -23,25 +23,56 @@ class SearchBox extends StatelessWidget {
   });
 
   @override
+  State<SearchBox> createState() => _SearchBoxState();
+}
+
+class _SearchBoxState extends State<SearchBox> {
+  @override
+  void initState() {
+    super.initState();
+    widget.controller.addListener(_onTextChanged);
+  }
+
+  @override
+  void dispose() {
+    widget.controller.removeListener(_onTextChanged);
+    super.dispose();
+  }
+
+  void _onTextChanged() {
+    setState(() {}); // Triggers rebuild to show/hide clear button
+  }
+
+  @override
   Widget build(BuildContext context) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         TextField(
-          controller: controller,
-          focusNode: focusNode,
+          controller: widget.controller,
+          focusNode: widget.focusNode,
           decoration: InputDecoration(
-            prefixIcon: Icon(prefixIcon),
-            hintText: hintText,
+            prefixIcon: Icon(widget.prefixIcon),
+            hintText: widget.hintText,
             border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
             contentPadding: const EdgeInsets.symmetric(
               vertical: 0,
               horizontal: 12,
             ),
+            suffixIcon:
+                widget.controller.text.isNotEmpty
+                    ? IconButton(
+                      icon: const Icon(Icons.clear),
+                      onPressed: () {
+                        widget.controller.clear();
+                        widget.onChanged('');
+                      },
+                    )
+                    : null,
           ),
-          onChanged: onChanged,
+          onChanged: widget.onChanged,
         ),
-        if (showSuggestions && suggestions.isNotEmpty)
+        if (widget.showSuggestions && widget.suggestions.isNotEmpty)
           Container(
             margin: const EdgeInsets.only(top: 2),
             decoration: BoxDecoration(
@@ -58,11 +89,13 @@ class SearchBox extends StatelessWidget {
             ),
             child: ListView.builder(
               shrinkWrap: true,
-              itemCount: suggestions.length,
+              padding: EdgeInsets.zero,
+              itemCount: widget.suggestions.length,
               itemBuilder: (context, index) {
                 return ListTile(
-                  title: Text(suggestions[index]),
-                  onTap: () => onSuggestionTap(suggestions[index]),
+                  title: Text(widget.suggestions[index]),
+                  onTap:
+                      () => widget.onSuggestionTap(widget.suggestions[index]),
                 );
               },
             ),
