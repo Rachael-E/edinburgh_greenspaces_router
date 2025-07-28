@@ -31,12 +31,27 @@ class FindRouteInMap extends StatefulWidget {
 class FindRouteInMapState extends State<FindRouteInMap>
     with SampleStateSupport {
   late ArcGISMapViewController _mapViewController;
-  late ArcGISMap _map;
-  final _markerOverlay = GraphicsOverlay();
+  final TextEditingController _fromSearchController = TextEditingController();
+  final TextEditingController _toSearchController = TextEditingController();
 
-  Graphic? selectedGraphic;
+  late ArcGISMap _map;
+  final GraphicsOverlay _markerOverlay = GraphicsOverlay();
   GraphicsOverlay? _shortestRouteOverlay;
   GraphicsOverlay? _greenestRouteOverlay;
+  FeatureLayer? _featureLayer;
+
+  RouteTask? _routeTask;
+  TravelMode? _walkingGreenMode;
+  TravelMode? _walkingShortestMode;
+
+  Graphic? selectedGraphic;
+  Graphic? _fromMarker;
+  Graphic? _toMarker;
+
+  List<String> _fromSuggestions = [];
+  bool _showFromSuggestions = false;
+  List<String> _toSuggestions = [];
+  bool _showToSuggestions = false;
 
   double? _shortestLengthKm;
   double? _greenestLengthKm;
@@ -44,31 +59,7 @@ class FindRouteInMapState extends State<FindRouteInMap>
   double _greenestPercent = 0.0;
   final double _averageWalkingSpeedKmh = 5.0; // Average walking speed in km/h
 
-  RouteTask? _routeTask;
   var _ready = false;
-  Graphic? _fromMarker;
-  Graphic? _toMarker;
-
-  FeatureLayer? _featureLayer;
-
-  TravelMode? _walkingGreenMode;
-  TravelMode? _walkingShortestMode;
-
-  final TextEditingController _fromSearchController = TextEditingController();
-  List<String> _fromSuggestions = [];
-  bool _showFromSuggestions = false;
-
-  final TextEditingController _toSearchController = TextEditingController();
-  List<String> _toSuggestions = [];
-  bool _showToSuggestions = false;
-
-  bool isEditActive = false;
-
-  void setEditActive(bool active) {
-    setState(() {
-      isEditActive = active;
-    });
-  }
 
   final _worldLocatorTask = LocatorTask.withUri(
     Uri.parse(
@@ -466,7 +457,6 @@ class FindRouteInMapState extends State<FindRouteInMap>
           ),
         );
       });
-
       return;
     }
 
@@ -489,6 +479,9 @@ class FindRouteInMapState extends State<FindRouteInMap>
     Graphic? graphicToSelect;
     if (result.graphics.isNotEmpty) {
       graphicToSelect = result.graphics.first;
+      graphicToSelect.isSelected = true;
+      setState(() => selectedGraphic = graphicToSelect);
+      return;
     } else {
       if (_fromMarker != null && _toMarker != null) {
         return;
@@ -533,14 +526,13 @@ class FindRouteInMapState extends State<FindRouteInMap>
           selectedGraphic = (_toMarker ?? _fromMarker);
         });
         graphicToSelect = _toMarker ?? _fromMarker;
+        if (graphicToSelect != null) {
+          graphicToSelect.isSelected = true;
+          setState(() => selectedGraphic = graphicToSelect);
+        }
+        await updateRoute();
       }
     }
-    if (graphicToSelect != null) {
-      graphicToSelect.isSelected = true;
-      setState(() => selectedGraphic = graphicToSelect);
-    }
-
-    await updateRoute();
   }
 
   Future<void> updateRoute() async {
@@ -650,7 +642,6 @@ class FindRouteInMapState extends State<FindRouteInMap>
         _toSearchController.clear();
       }
       selectedGraphic = null;
-      // _message = '';
     });
     await updateRoute();
   }

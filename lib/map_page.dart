@@ -11,10 +11,13 @@ class MapPage extends StatefulWidget {
   State<MapPage> createState() => _GreenSpaceMapState();
 }
 
-class _GreenSpaceMapState extends State<MapPage> with SampleStateSupport {
+class _GreenSpaceMapState extends State<MapPage> {
   Future<MobileMapPackage>? _mobileMapPackageFuture;
   bool? _alreadyDownloaded;
 
+  String info =
+      'This app uses mobile map package data downloaded from ArcGIS Online to calculate nature first routes in Edinburgh.'
+      'Disclaimer: This app is for inspiration only. Route results may not reflect real-world walkability. The routing does not account for elevation differences (e.g. bridges or underpasses) or whether streets are pedestrian-only or vehicle-accessible.';
   @override
   void initState() {
     super.initState();
@@ -40,7 +43,6 @@ class _GreenSpaceMapState extends State<MapPage> with SampleStateSupport {
           future: _mobileMapPackageFuture,
           builder: (context, snapshot) {
             if (_mobileMapPackageFuture == null) {
-              // Show a loading indicator until the future is initialized
               return const Center(child: CircularProgressIndicator());
             }
             if (snapshot.connectionState != ConnectionState.done) {
@@ -86,8 +88,55 @@ class _GreenSpaceMapState extends State<MapPage> with SampleStateSupport {
                           context: context,
                           builder:
                               (context) => AlertDialog(
-                                title: const Text('Map Data'),
-                                content: Text(map.item?.name ?? 'Unknown'),
+                                title: const Text('App Information'),
+                                content: Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Row(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        const Icon(
+                                          Icons.info_outline,
+                                          color: Colors.blue,
+                                          size: 20,
+                                        ),
+                                        const SizedBox(width: 8),
+                                        Expanded(
+                                          child: Text(
+                                            'This app uses mobile map package data downloaded from ArcGIS Online to calculate nature first routes in Edinburgh.',
+                                            style: const TextStyle(
+                                              fontSize: 14,
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                    const SizedBox(height: 18),
+                                    Row(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        const Icon(
+                                          Icons.warning_amber_rounded,
+                                          color: Colors.orange,
+                                          size: 20,
+                                        ),
+                                        const SizedBox(width: 8),
+                                        Expanded(
+                                          child: Text(
+                                            'Disclaimer: This app is for inspiration only. Route results may not reflect real-world walkability. The routing does not account for elevation differences (e.g. bridges or underpasses) or whether streets are pedestrian-only or vehicle-accessible.',
+                                            style: const TextStyle(
+                                              fontSize: 13,
+                                              color: Colors.black87,
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ],
+                                ),
                                 actions: [
                                   TextButton(
                                     onPressed:
@@ -108,12 +157,5 @@ class _GreenSpaceMapState extends State<MapPage> with SampleStateSupport {
         ),
       ),
     );
-  }
-}
-
-mixin SampleStateSupport<T extends StatefulWidget> on State<T> {
-  @override
-  void setState(VoidCallback fn) {
-    if (mounted) super.setState(fn);
   }
 }

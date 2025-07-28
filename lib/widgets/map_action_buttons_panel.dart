@@ -7,6 +7,7 @@ class MapActionButton extends StatelessWidget {
   final VoidCallback? onPressed;
   final double size;
   final bool isDisabled;
+  final String? tooltip;
 
   const MapActionButton({
     super.key,
@@ -16,25 +17,35 @@ class MapActionButton extends StatelessWidget {
     required this.onPressed,
     this.size = 40,
     this.isDisabled = false,
+    this.tooltip,
   });
 
   @override
   Widget build(BuildContext context) {
     return Opacity(
       opacity: isDisabled ? 0.4 : 1.0,
-      child: Container(
+      child: Tooltip(
+        message: tooltip ?? '',
+        waitDuration: const Duration(milliseconds: 400),
         decoration: BoxDecoration(
-          color: backgroundColor,
-          shape: BoxShape.circle,
-          border: Border.all(color: borderColor, width: 2),
+          color: const Color.fromARGB(255, 100, 86, 103), // dark green
+          borderRadius: BorderRadius.circular(12),
         ),
-        width: size,
-        height: size,
-        child: IconButton(
-          icon: icon,
-          onPressed: isDisabled ? null : onPressed,
-          padding: EdgeInsets.zero,
-          splashRadius: size / 2,
+        textStyle: const TextStyle(color: Colors.white),
+        child: Container(
+          decoration: BoxDecoration(
+            color: backgroundColor,
+            shape: BoxShape.circle,
+            border: Border.all(color: borderColor, width: 2),
+          ),
+          width: size,
+          height: size,
+          child: IconButton(
+            icon: icon,
+            onPressed: isDisabled ? null : onPressed,
+            padding: EdgeInsets.zero,
+            splashRadius: size / 2,
+          ),
         ),
       ),
     );
@@ -73,8 +84,8 @@ class MapActionButtonsPanel extends StatelessWidget {
               backgroundColor: Colors.white,
               borderColor:
                   hasSelectedGraphic
-                      ? Colors.green.withOpacity(0.8)
-                      : Colors.purple.withOpacity(0.6),
+                      ? Colors.green.withAlpha(0xCC)
+                      : Colors.purple.withAlpha(0x99),
               icon: const Icon(
                 Icons.edit_location_alt,
                 size: 26,
@@ -82,14 +93,16 @@ class MapActionButtonsPanel extends StatelessWidget {
               ),
               onPressed: hasSelectedGraphic ? onDeleteMarker : null,
               isDisabled: !hasSelectedGraphic,
+              tooltip: 'Edit marker location',
             ),
             const SizedBox(height: 8),
             MapActionButton(
               backgroundColor: Colors.white,
-              borderColor: Colors.purple.withOpacity(0.6),
+              borderColor: Colors.purple.withAlpha(0x99),
               icon: const Icon(Icons.delete, size: 26, color: Colors.purple),
               onPressed: hasAnyGraphics ? onReset : null,
               isDisabled: !hasAnyGraphics,
+              tooltip: 'Start over',
             ),
             const SizedBox(height: 8),
             MapActionButton(
@@ -101,6 +114,7 @@ class MapActionButtonsPanel extends StatelessWidget {
                 color: Colors.white,
               ),
               onPressed: onShowInfo,
+              tooltip: 'App info',
             ),
           ],
         ),
