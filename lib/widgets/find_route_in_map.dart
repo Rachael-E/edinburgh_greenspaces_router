@@ -4,7 +4,7 @@ import 'search_box.dart';
 import 'route_info_row.dart';
 import '../handlers/geocode_handler.dart';
 
-const String appBarTitle = 'Edinburgh Greenspace Router';
+const String appBarTitle = 'WalkGreen: Edinburgh Greenspaces';
 
 class MMPKData {
   final ArcGISMap map;

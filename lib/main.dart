@@ -29,7 +29,7 @@ void main() {
 
   runApp(
     MaterialApp(
-      title: 'Edinburgh Greenspaces Router',
+      title: 'WalkGreen: Edinburgh Greenspaces',
       theme: ThemeData(
         appBarTheme: AppBarTheme(
           backgroundColor: const Color.fromARGB(255, 151, 183, 153),
