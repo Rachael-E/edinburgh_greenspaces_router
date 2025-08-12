@@ -58,7 +58,6 @@ class MapActionButtonsPanel extends StatelessWidget {
   final VoidCallback? onDeleteMarker;
   final VoidCallback? onReset;
   final VoidCallback? onShowInfo;
-  final String? mapName;
 
   const MapActionButtonsPanel({
     super.key,
@@ -67,7 +66,6 @@ class MapActionButtonsPanel extends StatelessWidget {
     required this.onDeleteMarker,
     required this.onReset,
     required this.onShowInfo,
-    this.mapName,
   });
 
   @override

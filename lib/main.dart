@@ -14,7 +14,7 @@
 
 import 'package:flutter/material.dart';
 import 'package:arcgis_maps/arcgis_maps.dart';
-import 'package:edinburgh_greenspaces_router/map_page.dart';
+import 'package:edinburgh_greenspaces_router/pages/manage_mmpk_page.dart';
 
 void main() {
   // Supply your apiKey using the --dart-define-from-file command line argument
@@ -27,21 +27,5 @@ void main() {
     ArcGISEnvironment.apiKey = apiKey;
   }
 
-  runApp(
-    MaterialApp(
-      title: 'WalkGreen: Edinburgh Greenspaces',
-      theme: ThemeData(
-        appBarTheme: AppBarTheme(
-          backgroundColor: const Color.fromARGB(255, 151, 183, 153),
-          titleTextStyle: TextStyle(
-            color: const Color.fromARGB(255, 0, 0, 0),
-            // fontWeight: FontWeight.bold,
-            fontSize: 22,
-          ),
-          iconTheme: IconThemeData(color: Colors.green),
-        ),
-      ),
-      home: const MapPage(),
-    ),
-  );
+  runApp(MaterialApp(home: const ManageMMPKPage()));
 }

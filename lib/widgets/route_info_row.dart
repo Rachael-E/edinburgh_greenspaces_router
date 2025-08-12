@@ -42,7 +42,7 @@ class RouteInfoRow extends StatelessWidget {
                 selected
                     ? [
                       BoxShadow(
-                        color: color.withOpacity(0.25),
+                        color: color.withValues(alpha: 0.25),
                         blurRadius: 2,
                         offset: Offset(0, 2),
                         spreadRadius: 0,
