@@ -2,7 +2,7 @@
 
 A cross platform mobile app for iOS and Android that finds walking routes through urban green spaces instead of just the fastest path. This app was built with Esri's [ArcGIS Maps SDK for Flutter](https://developers.arcgis.com/flutter/), running on mobile map package data authored in ArcGIS Pro.
 
-You can read more about this app and how it was built in the blog post [Find walking routes through urban green spaces with Flutter Maps SDK]([https://www.esri.com/arcgis-blog/products/sdk-flutter/developers/how-to-integrate-satellite-imagery-in-mobile-app-development-with-flutter-maps-sdk](https://www.esri.com/arcgis-blog/products/sdk-flutter/developers/find-walking-routes-via-urban-green-spaces-with-flutter-maps-sdk)) on Esri's ArcGIS Blog.
+You can read more about this app and how it was built in the blog post [Find walking routes through urban green spaces with Flutter Maps SDK](https://www.esri.com/arcgis-blog/products/sdk-flutter/developers/find-walking-routes-via-urban-green-spaces-with-flutter-maps-sdk) on Esri's ArcGIS Blog.
 
 <img width="909" height="614" alt="GreenspacesSummary" src="https://github.com/user-attachments/assets/e5a88a4d-ece5-4aed-a2ff-a13c70d26b01" />
 
