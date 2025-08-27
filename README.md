@@ -4,7 +4,7 @@ A cross platform mobile app for iOS and Android that finds walking routes throug
 
 You can read more about this app and how it was built in the blog post [Find walking routes through urban green spaces with Flutter Maps SDK](https://www.esri.com/arcgis-blog/products/sdk-flutter/developers/find-walking-routes-via-urban-green-spaces-with-flutter-maps-sdk) on Esri's ArcGIS Blog.
 
-<img width="909" height="614" alt="GreenspacesSummary" src="https://github.com/user-attachments/assets/e5a88a4d-ece5-4aed-a2ff-a13c70d26b01" />
+<img width="826" height="465" alt="Greenspace_ArticleImage" src="https://github.com/user-attachments/assets/8bed768b-45db-4444-bceb-2192b174d87e" />
 
 ## Important data disclaimer
 This app is for inspiration and planning only. Route results may not reflect real-world walkability. The routing does not account for elevation differences (e.g. bridges or underpasses) or whether streets are pedestrian-friendly or vehicle-accessible. Results are for guidance and exploration only, not suitable for navigation. Results to be exercised with caution.
@@ -25,5 +25,10 @@ The app can be run on an iOS or Android simulator or device.
     - The JSON file should be of format: `{ "API_KEY": "your_api_key_here"}`
 - Ensure a simulator is running or a device is connected to your development machine
 - Run or debug the app to launch it
+
+## App screenshots
+
+<img width="909" height="614" alt="GreenspacesSummary" src="https://github.com/user-attachments/assets/e5a88a4d-ece5-4aed-a2ff-a13c70d26b01" />
+
 
 
