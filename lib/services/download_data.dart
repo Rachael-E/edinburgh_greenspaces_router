@@ -1,6 +1,19 @@
+//  Copyright [2025] [Rachael Ellen]
+
+//  Licensed under the Apache License, Version 2.0 (the "License");
+//  you may not use this file except in compliance with the License.
+//  You may obtain a copy of the License at
+
+//      http://www.apache.org/licenses/LICENSE-2.0
+
+//  Unless required by applicable law or agreed to in writing, software
+//  distributed under the License is distributed on an "AS IS" BASIS,
+//  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+//  See the License for the specific language governing permissions and
+//  limitations under the License.
+
 import 'dart:io';
 import 'package:arcgis_maps/arcgis_maps.dart';
-import 'package:flutter_archive/flutter_archive.dart';
 import 'package:http/http.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:flutter/foundation.dart';
@@ -29,29 +42,13 @@ Future<void> downloadData(List<String> portalItemIds) async {
     final request = await _fetchData(portal, itemId);
     file.createSync(recursive: true);
     file.writeAsBytesSync(request.bodyBytes, flush: true);
-
-    if (itemName.contains('.zip')) {
-      await extractZipArchive(file);
-      debugPrint('Extracted zip: $filePath');
-    }
   }
 }
 
-Future<void> extractZipArchive(File archiveFile) async {
-  // Save all files to a directory with the filename without the zip extension in the same directory as the zip file.
-  final pathWithoutExt = archiveFile.path.replaceFirst(RegExp(r'.zip$'), '');
-  final dir = Directory.fromUri(Uri.parse(pathWithoutExt));
-  if (dir.existsSync()) dir.deleteSync(recursive: true);
-  await ZipFile.extractToDirectory(zipFile: archiveFile, destinationDir: dir);
-}
-
-/// Fetch data from the provided Portal and PortalItem ID and return the response.
 Future<Response> _fetchData(String portal, String itemId) async {
   return get(Uri.parse('$portal/sharing/rest/content/items/$itemId/data'));
 }
 
-/// Checks if all the given filenames exist in the app's documents directory.
-/// [filenames] should be the list of expected file names (e.g., ['EdinGreenSpaces.mmpk']).
 Future<bool> isDataAlreadyDownloaded(List<String> filenames) async {
   final appDir = await getApplicationDocumentsDirectory();
   for (final filename in filenames) {

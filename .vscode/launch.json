@@ -8,6 +8,15 @@
             "toolArgs": [
                 "--dart-define-from-file=env.json"
             ]
+        },
+        {
+            "name": "Run app on device with API Key from env (release)",
+            "type": "dart",
+            "request": "launch",
+            "flutterMode": "release",
+            "toolArgs": [
+                "--dart-define-from-file=env.json"
+            ]
         }
     ]
 }

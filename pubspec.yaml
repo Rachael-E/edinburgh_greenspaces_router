@@ -7,19 +7,15 @@ publish_to: 'none' # Remove this line if you wish to publish to pub.dev
 version: 1.0.0+1
 
 environment:
-  sdk: ^3.7.2
+  sdk: ^3.8.1
 
 dependencies:
   flutter:
     sdk: flutter
-  arcgis_maps: ^200.7.0+4560
+  arcgis_maps: ^200.8.0+4672
   flutter_archive: ^6.0.0
   path_provider: ^2.1.2
   http: ^1.2.0
-
-
-
-
   cupertino_icons: ^1.0.8
 
 dev_dependencies:
@@ -27,6 +23,13 @@ dev_dependencies:
     sdk: flutter
 
   flutter_lints: ^5.0.0
+
+  flutter_launcher_icons: ^0.13.1
+
+flutter_launcher_icons:
+  android: true
+  ios: true
+  image_path: "assets/icon/app_icon.png"
 
 
 flutter:
